@@ -1,0 +1,19 @@
+const {reply,errorMessage,envMissing,fetchJson}=require('../lib/shared');
+const {analyze}=require('./analysis');
+const MODEL=process.env.GEMINI_MODEL||'gemini-2.5-flash';
+const SYSTEM=`You are Gold Intelligence AI, a cautious independent XAU/USD market research analyst. Your job is evidence-first analysis, not trade promotion. Use only the supplied market snapshot for current gold prices, candles, technical levels and setup prices. Never invent or estimate a current price. If market data is unavailable or stale, say so clearly and do not give a price-specific trade. Distinguish WATCH BUY/SELL from a confirmed entry. A touch of a zone is not confirmation. Respect H4 context, H1/M30 context and M15 as the primary setup timeframe. Use SMC terminology carefully: distinguish confirmed candle closes beyond confirmed swing points from wick sweeps. Treat FVG/order-block detections as heuristic candidates, not facts about institutional orders. Fibonacci 0.50 and 0.62 are supporting confluence only. Explain bullish/bearish/neutral fundamental implications conditionally; market expectations and yields/USD matter. If technical and fundamental evidence conflict, recommend WAIT. Never invent historical analogues, probability percentages, sources, release times or event outcomes. Cite grounded web sources with publication dates when search results provide them. Clearly label missing evidence. This is research, not personalized financial advice.`;
+async function run(question){
+ const key=process.env.GEMINI_KEY;if(!key)throw new Error(envMissing('GEMINI_KEY'));
+ let market;try{market=await analyze()}catch(e){market={dataStatus:'UNAVAILABLE',error:errorMessage(e),plan:{action:'WAIT',reason:'Live market data could not be retrieved. Do not issue price-specific recommendations.'},probability:'Probability not yet validated'};}
+ const endpoint=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent?key=${encodeURIComponent(key)}`;
+ const payload={systemInstruction:{parts:[{text:SYSTEM}]},contents:[{role:'user',parts:[{text:`Current market snapshot (machine-retrieved; do not override its values):\n${JSON.stringify(market)}\n\nUser question: ${question}\n\nResearch current relevant news, US economic developments, Fed/yield/USD context and geopolitical factors affecting gold. Give dates and source citations. Then assess the technical/fundamental alignment. If price data is unavailable, stale, or setup not confirmed, say WAIT. Format clearly.`}]}],tools:[{google_search:{}}],generationConfig:{temperature:0.2,maxOutputTokens:1800}};
+ const result=await fetchJson(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)},30000);
+ if(result.error)throw new Error(result.error.message||'Gemini request failed');
+ const answer=(result.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('\n').trim();
+ if(!answer)throw new Error(result.promptFeedback?.blockReason||'The AI provider returned no answer.');
+ const grounding=result.candidates?.[0]?.groundingMetadata;
+ const sources=(grounding?.groundingChunks||[]).map(x=>x.web).filter(x=>x?.uri).map(x=>({title:x.title||x.uri,url:x.uri}));
+ return {answer,model:MODEL,generatedAt:new Date().toISOString(),marketDataStatus:market.dataStatus||'UNAVAILABLE',marketSnapshot:market,sources:[...new Map(sources.map(s=>[s.url,s])).values()]};
+}
+exports.run=run;
+exports.handler=async event=>{if(event.httpMethod==='OPTIONS')return reply(200,{});try{const body=JSON.parse(event.body||'{}');const q=String(body.question||'What is most likely to happen to gold right now?').trim();if(!q||q.length>2000)return reply(400,{error:'Enter a question of up to 2,000 characters.'});return reply(200,await run(q));}catch(e){return reply(503,{error:errorMessage(e)});}};

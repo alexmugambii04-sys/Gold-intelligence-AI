@@ -1,0 +1,3 @@
+{
+  "name":"Gold Intelligence AI","short_name":"Gold AI","description":"Evidence-first XAU/USD market intelligence","start_url":"/","display":"standalone","background_color":"#090d14","theme_color":"#0b111b","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
