@@ -98,3 +98,16 @@ A static file preview can show the interface, but API endpoints require Netlify 
 ## Safety and intended use
 
 This app provides market research, not personalized financial advice. Gold is volatile; data-provider quotes may differ from your broker, and spreads/slippage can materially change an entry or stop. Verify all prices on your execution platform. Never risk money solely because an AI generated a setup.
+
+## Strategy upgrade and persistent trade journal
+
+The upgraded technical engine uses H4 as the primary higher-timeframe context, H1 as secondary context, M15 as the setup timeframe and M5 for approach confirmation. BOS/CHOCH are evaluated against confirmed major swing pivots (wider pivot window plus an ATR prominence filter), not every small internal fluctuation. A candidate requires a recent M15 structure event, a displacement-created FVG associated with that event, a retest, and a corresponding M5 CHOCH. Higher-timeframe disagreement alone does not reject an M15 idea; a nearby opposing H1/H4 structural level can block it when the available room is less than 1.5R.
+
+To enable persistent trade history and server-side monitoring:
+1. In Supabase, open SQL Editor and run the complete contents of `supabase/schema.sql`.
+2. In Netlify site settings → Environment variables, add `SUPABASE_URL` (the project URL) and `SUPABASE_SERVICE_ROLE_KEY` (the server-side service-role key).
+3. Keep the service-role key secret. Never add it to `public/index.html`, GitHub, or this chat.
+4. Redeploy the site. The scheduled `monitor` function checks every five minutes, saves developing/approved setup candidates, and monitors pending/active records using provider candles.
+5. Open the Trade history tab to review saved records. Historical records are provider-price simulations, not proof of personal broker fills. Same-candle stop/target ambiguity is resolved conservatively in favour of the stop.
+
+The browser dashboard refreshes its market snapshot every five minutes while the page is visible. The background scheduled monitor continues independently when the website is closed, once the Supabase and Twelve Data environment variables are configured. Scheduled execution and market-data availability are subject to Netlify and Twelve Data plan limits.
