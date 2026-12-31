@@ -2,6 +2,22 @@
 
 An evidence-first XAU/USD research dashboard. It is a research tool, not an automated trading system. It never connects to MT5/TradingView, places orders, or claims a setup is confirmed merely because price touches a zone.
 
+
+## Dashboard upgrade: interactive chart and optional accounts
+
+The dashboard now uses TradingView Lightweight Charts for a draggable, zoomable candlestick view. Candle data still comes from Twelve Data through the server-side `/api/chart-data` function. The only selectable chart timeframes are M5, M15, H1 and H4. The browser caches each timeframe for 60 seconds to avoid repeated requests when switching back and forth. A fresh request is made after the cache expires.
+
+### Optional email/password accounts
+
+The site remains public: visitors can open and use the research dashboard without signing in. Accounts are optional and use email + password only (no name or phone number). To enable the account buttons, add these Netlify environment variables:
+
+- `SUPABASE_URL` — your Supabase project URL (also used by existing server functions).
+- `SUPABASE_ANON_KEY` — your Supabase anon/public key. `SUPABASE_PUBLISHABLE_KEY` is also accepted if your project uses the newer publishable-key naming.
+
+Never put `SUPABASE_SERVICE_ROLE_KEY` in browser code or expose it to visitors. It must remain a server-only Netlify environment variable. In Supabase, enable Email provider under Authentication → Providers, and add your deployed Netlify domain to Authentication → URL Configuration → Redirect URLs. Choose whether email confirmation is required in the Supabase email-provider settings. The account UI includes sign-in, account creation, password reset and sign-out.
+
+Important: this first account-enabled release does not yet make the existing shared market research, trade-idea history or push-subscription records private per user. Those existing features remain shared/device-based. Do not treat account sign-in as a privacy boundary for those records until per-user ownership and Row Level Security policies are added to each relevant table.
+
 ## What is included
 
 - Responsive dark dashboard with M15 candle chart and H4/H1/M30/M15 structure summary.
